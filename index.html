@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b20"><meta name="description" content="LUNYX AI — sua assistente inteligente">
+<link rel="manifest" href="/manifest.webmanifest">
+<title>LUNYX AI</title>
+<style>
+:root{color-scheme:dark;--bg:#080a1b;--panel:#11142c;--line:#282c52;--text:#f4f3ff;--muted:#a5a8c8;--blue:#6487ff;--violet:#a66bff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#29245e 0,transparent 55%),var(--bg);color:var(--text);font:15px system-ui, sans-serif;height:100dvh;display:flex}
+aside{width:250px;background:#0c0e22;border-right:1px solid var(--line);padding:18px;display:flex;flex-direction:column;gap:14px}
+.brand{font-size:22px;font-weight:800;letter-spacing:1px;background:linear-gradient(90deg,#8fb5ff,#c18bff);background-clip:text;color:transparent}
+button{border:1px solid var(--line);background:#191d3b;color:var(--text);padding:11px 13px;border-radius:12px;font:inherit;cursor:pointer}
+button.primary{background:linear-gradient(110deg,#526fff,#955cff);border:0;font-weight:700}
+#history{display:flex;flex-direction:column;gap:7px;overflow:auto}.historyItem{text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{flex:1;min-width:0;display:flex;flex-direction:column}.top{padding:16px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+#chat{flex:1;overflow:auto;padding:24px max(18px,calc((100% - 820px)/2));display:flex;flex-direction:column;gap:18px}
+.welcome{margin:auto;text-align:center;max-width:560px}.orb{width:74px;height:74px;margin:0 auto 20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#b5caff,#7558ff 48%,#241d62 75%);box-shadow:0 0 55px #7964ff66}
+.welcome h1{font-size:30px;margin:0 0 8px}.welcome p,.muted{color:var(--muted)}
+.msg{max-width:820px;width:100%;margin:0 auto;display:flex;gap:12px;line-height:1.6}.avatar{flex:0 0 32px;height:32px;border-radius:10px;background:#292d58;display:grid;place-items:center;font-weight:700}.msg.user .avatar{background:#4c438b}.bubble{white-space:pre-wrap;overflow-wrap:anywhere;padding:3px 0}
+.composerWrap{padding:14px 18px 20px;border-top:1px solid var(--line)}.composer{max-width:820px;margin:auto;background:#121630;border:1px solid #363b6b;border-radius:18px;padding:10px;display:flex;gap:9px;align-items:flex-end}.composer textarea{flex:1;resize:none;max-height:150px;min-height:44px;background:transparent;color:var(--text);border:0;outline:0;font:inherit;padding:10px}.hint{text-align:center;color:#8589ad;font-size:11px;margin-top:8px}
+@media(max-width:650px){aside{width:64px;padding:12px 7px;align-items:center}aside .brand{font-size:10px;writing-mode:vertical-rl}aside button{font-size:0;padding:11px}aside button:before{content:"＋";font-size:18px}#history{display:none}.top{padding:13px}.top .muted{display:none}#chat{padding:18px 13px}}
+</style>
+</head>
+<body>
+<aside><div class="brand">LUNYX AI</div><button class="primary" id="newChat">＋ Nova conversa</button><div class="muted">Histórico</div><div id="history"></div><div style="margin-top:auto" class="muted">Assistente inteligente</div></aside>
+<main><div class="top"><strong>LUNYX AI</strong><span class="muted" id="status">Conectando ao cérebro da IA…</span></div><section id="chat"><div class="welcome"><div class="orb"></div><h1>Bem-vindo ao universo LUNYX</h1><p>Uma nova conversa começa aqui. Pergunte, estude, crie ou programe.</p></div></section>
+<div class="composerWrap"><div class="composer"><textarea id="prompt" rows="1" placeholder="Pergunte qualquer coisa à LUNYX…"></textarea><button class="primary" id="send">Enviar</button></div><div class="hint">A LUNYX pode cometer erros. Confira informações importantes.</div></div></main>
+<script>
+const chat=document.querySelector('#chat'), promptBox=document.querySelector('#prompt'), statusBox=document.querySelector('#status');
+let messages=[], conversations=[];
+function drawHistory(){const h=document.querySelector('#history');h.innerHTML='';conversations.slice().reverse().forEach((c,i)=>{const b=document.createElement('button');b.className='historyItem';b.textContent=c.title;b.onclick=()=>{messages=c.messages.slice();render()};h.append(b)})}
+function render(){chat.innerHTML='';if(!messages.length){chat.innerHTML='<div class="welcome"><div class="orb"></div><h1>Bem-vindo ao universo LUNYX</h1><p>Uma nova conversa começa aqui. Pergunte, estude, crie ou programe.</p></div>';return}messages.forEach(m=>{const row=document.createElement('div');row.className='msg '+m.role;const av=document.createElement('div');av.className='avatar';av.textContent=m.role==='user'?'V':'L';const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=m.content;row.append(av,bubble);chat.append(row)});chat.scrollTop=chat.scrollHeight}
+async function send(){const text=promptBox.value.trim();if(!text)return;promptBox.value='';messages.push({role:'user',content:text});render();statusBox.textContent='Pensando…';const wait={role:'assistant',content:'A LUNYX está pensando…'};messages.push(wait);render();try{const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:messages.slice(0,-1)})});const data=await res.json();if(!res.ok)throw Error(data.error||'Erro');wait.content=data.answer||'Sem resposta.';statusBox.textContent='Online'}catch(e){wait.content='Não consegui acessar o cérebro da IA. Confira se o Workers AI está habilitado e tente novamente.';statusBox.textContent='Conexão indisponível'}render();conversations.push({title:text.slice(0,32),messages:messages.slice()});drawHistory()}
+document.querySelector('#send').onclick=send;promptBox.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});document.querySelector('#newChat').onclick=()=>{if(messages.length)conversations.push({title:messages.find(m=>m.role==='user')?.content.slice(0,32)||'Conversa',messages:messages.slice()});messages=[];drawHistory();render()};fetch('/api/health').then(r=>r.json()).then(()=>statusBox.textContent='Pronta para conversar').catch(()=>statusBox.textContent='Backend não conectado');
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+</script></body></html>
